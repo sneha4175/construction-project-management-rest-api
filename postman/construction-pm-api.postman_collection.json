@@ -809,9 +809,7 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{jerseyBaseUrl}}/projects/101/financial-summary"
-            },
+            "url": "http://localhost:8081/api/v1/projects/101/financial-summary",
             "description": "Requires database/03_sample_data.sql."
           },
           "event": [
@@ -842,9 +840,7 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{jerseyBaseUrl}}/projects/{{projectId}}/financial-summary"
-            }
+            "url": "http://localhost:8081/api/v1/projects/{{projectId}}/financial-summary"
           },
           "event": [
             {

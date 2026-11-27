@@ -1,0 +1,115 @@
+{
+  "info": {
+    "name": "Construction Project Management REST API",
+    "_postman_id": "d20a84a7-fe5e-43cb-a825-b02276fb0b08",
+    "description": "Run folders IN ORDER (collection runner / newman). Requires the sample data (database/03_sample_data.sql). ADF BC REST attribute names/URL/response codes are written from documentation and UNVERIFIED against a running ADF BC REST service; Jersey expectations follow the implemented code. Failed ADF validations are asserted as 'any 4xx' because the exact ADF status code was not observed.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "6. Project Financial Summary (Jersey)",
+      "item": [
+        {
+          "name": "Financial summary - sample project 101",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://localhost:8081/api/v1/projects/101/financial-summary",
+            "description": "Requires database/03_sample_data.sql."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200]', () => pm.expect([200]).to.include(pm.response.code));",
+                  "const j = pm.response.json();",
+                  "pm.test('sample data totals', () => { pm.expect(j.projectCode).to.eql('TOR-2026-001'); pm.expect(j.totalBudget).to.eql(500000); pm.expect(j.approvedInvoiceTotal).to.eql(185000); pm.expect(j.remainingBudget).to.eql(315000); pm.expect(j.invoiceCount).to.eql(6); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "7. Project Employees (Jersey)",
+      "item": [
+        {
+          "name": "Employees of sample project 101",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://localhost:8081/api/v1/projects/101/employees"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200]', () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test('3 employees', () => pm.expect(pm.response.json().length).to.eql(3));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Employees of 101, status=ACTIVE",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://localhost:8081/api/v1/projects/101/employees?status=ACTIVE"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200]', () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test('only ACTIVE', () => pm.response.json().forEach(e => pm.expect(e.employmentStatus).to.eql('ACTIVE')));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "runId",
+      "value": ""
+    }
+  ]
+}

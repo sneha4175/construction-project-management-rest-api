@@ -1,0 +1,1946 @@
+{
+  "info": {
+    "name": "Construction Project Management REST API",
+    "_postman_id": "d20a84a7-fe5e-43cb-a825-b02276fb0b08",
+    "description": "Run folders IN ORDER (collection runner / newman). Requires the sample data (database/03_sample_data.sql). ADF BC REST attribute names/URL/response codes are written from documentation and UNVERIFIED against a running ADF BC REST service; Jersey expectations follow the implemented code. Failed ADF validations are asserted as 'any 4xx' because the exact ADF status code was not observed.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Projects (ADF BC REST)",
+      "item": [
+        {
+          "name": "Create project",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Projects"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ProjectCode\": \"PM-{{runId}}\",\n  \"ProjectName\": \"Postman Project\",\n  \"Description\": \"Created by Postman\",\n  \"Location\": \"Toronto, ON\",\n  \"StartDate\": \"2026-05-01\",\n  \"EndDate\": \"2027-05-01\",\n  \"Status\": \"PLANNED\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('runId')) pm.collectionVariables.set('runId', Date.now().toString().slice(-8));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [201]', () => pm.expect([201]).to.include(pm.response.code));",
+                  "const j = pm.response.json(); pm.collectionVariables.set('projectId', j.ProjectId); pm.test('captured projectId', () => pm.expect(j.ProjectId).to.exist);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get project",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Projects/{{projectId}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200]', () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test('code matches', () => pm.expect(pm.response.json().ProjectCode).to.include('PM-'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List projects (filter by status)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Projects?q=Status=PLANNED&limit=25&orderBy=ProjectCode"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200]', () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test('has items', () => pm.expect(pm.response.json().items).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update project (PATCH)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Projects/{{projectId}}"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Status\": \"ACTIVE\",\n  \"Description\": \"Updated\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200]', () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test('status updated', () => pm.expect(pm.response.json().Status).to.eql('ACTIVE'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Employees (ADF BC REST)",
+      "item": [
+        {
+          "name": "Register employee + assign to project",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Employees"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"EmployeeNumber\": \"E-{{runId}}\",\n  \"FirstName\": \"Sam\",\n  \"LastName\": \"Builder\",\n  \"Email\": \"sam.builder@example.com\",\n  \"JobTitle\": \"Site Engineer\",\n  \"Department\": \"Engineering\",\n  \"ProjectId\": \"{{projectId}}\",\n  \"EmploymentStatus\": \"ACTIVE\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [201]', () => pm.expect([201]).to.include(pm.response.code));",
+                  "const j = pm.response.json(); pm.collectionVariables.set('employeeId', j.EmployeeId); pm.test('captured employeeId', () => pm.expect(j.EmployeeId).to.exist);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get employee",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Employees/{{employeeId}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200]', () => pm.expect([200]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List employees",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Employees?q=ProjectId={{projectId}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200]', () => pm.expect([200]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update employee (PATCH)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Employees/{{employeeId}}"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"JobTitle\": \"Senior Site Engineer\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200]', () => pm.expect([200]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Vendors (ADF BC REST)",
+      "item": [
+        {
+          "name": "Create vendor",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Vendors"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"VendorCode\": \"V-{{runId}}\",\n  \"VendorName\": \"Postman Supplies\",\n  \"Email\": \"billing@postman-supplies.example.com\",\n  \"Phone\": \"416-555-0199\",\n  \"Status\": \"ACTIVE\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [201]', () => pm.expect([201]).to.include(pm.response.code));",
+                  "const j = pm.response.json(); pm.collectionVariables.set('vendorId', j.VendorId); pm.test('captured vendorId', () => pm.expect(j.VendorId).to.exist);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get vendor",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Vendors/{{vendorId}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200]', () => pm.expect([200]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List vendors",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Vendors?q=Status=ACTIVE"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200]', () => pm.expect([200]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update vendor (PATCH)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Vendors/{{vendorId}}"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Phone\": \"416-555-0200\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200]', () => pm.expect([200]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Budget Lines (ADF BC REST)",
+      "item": [
+        {
+          "name": "Create budget line (10,000)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/BudgetLines"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ProjectId\": \"{{projectId}}\",\n  \"CostCode\": \"CC-{{runId}}\",\n  \"Description\": \"Test cost category\",\n  \"AllocatedAmount\": 10000.0\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [201]', () => pm.expect([201]).to.include(pm.response.code));",
+                  "const j = pm.response.json(); pm.collectionVariables.set('budgetLineId', j.BudgetLineId); pm.test('captured budgetLineId', () => pm.expect(j.BudgetLineId).to.exist);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get budget line",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/BudgetLines/{{budgetLineId}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200]', () => pm.expect([200]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List budget lines of project",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/BudgetLines?q=ProjectId={{projectId}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200]', () => pm.expect([200]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update allocation (PATCH)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/BudgetLines/{{budgetLineId}}"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"AllocatedAmount\": 10000.0,\n  \"Description\": \"Updated description\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200]', () => pm.expect([200]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Invoices + workflow (ADF BC REST)",
+      "item": [
+        {
+          "name": "Create invoice (6,000 DRAFT)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Invoices"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ProjectId\": \"{{projectId}}\",\n  \"VendorId\": \"{{vendorId}}\",\n  \"BudgetLineId\": \"{{budgetLineId}}\",\n  \"InvoiceNumber\": \"INV-A-{{runId}}\",\n  \"InvoiceDate\": \"2026-05-10\",\n  \"DueDate\": \"2026-06-10\",\n  \"Amount\": 6000.0,\n  \"Status\": \"DRAFT\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [201]', () => pm.expect([201]).to.include(pm.response.code));",
+                  "const j = pm.response.json(); pm.collectionVariables.set('invoiceId', j.InvoiceId); pm.test('captured invoiceId', () => pm.expect(j.InvoiceId).to.exist);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get invoice",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Invoices/{{invoiceId}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200]', () => pm.expect([200]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List invoices of project",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Invoices?q=ProjectId={{projectId}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200]', () => pm.expect([200]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update invoice (PATCH amount)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Invoices/{{invoiceId}}"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Amount\": 6000.0\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200]', () => pm.expect([200]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Submit invoice (DRAFT->SUBMITTED)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Invoices/{{invoiceId}}"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Status\": \"SUBMITTED\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200]', () => pm.expect([200]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Approve invoice (SUBMITTED->APPROVED)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Invoices/{{invoiceId}}"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Status\": \"APPROVED\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200]', () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test('approved', () => pm.expect(pm.response.json().Status).to.eql('APPROVED'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create second invoice (6,000 SUBMITTED; line has 4,000 left)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Invoices"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ProjectId\": \"{{projectId}}\",\n  \"VendorId\": \"{{vendorId}}\",\n  \"BudgetLineId\": \"{{budgetLineId}}\",\n  \"InvoiceNumber\": \"INV-B-{{runId}}\",\n  \"InvoiceDate\": \"2026-05-10\",\n  \"DueDate\": \"2026-06-10\",\n  \"Amount\": 6000.0,\n  \"Status\": \"SUBMITTED\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [201]', () => pm.expect([201]).to.include(pm.response.code));",
+                  "const j = pm.response.json(); pm.collectionVariables.set('overBudgetInvoiceId', j.InvoiceId); pm.test('captured overBudgetInvoiceId', () => pm.expect(j.InvoiceId).to.exist);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. Project Financial Summary (Jersey)",
+      "item": [
+        {
+          "name": "Financial summary - sample project 101",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://localhost:8081/api/v1/projects/101/financial-summary",
+            "description": "Requires database/03_sample_data.sql."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200]', () => pm.expect([200]).to.include(pm.response.code));",
+                  "const j = pm.response.json();",
+                  "pm.test('sample data totals', () => { pm.expect(j.projectCode).to.eql('TOR-2026-001'); pm.expect(j.totalBudget).to.eql(500000); pm.expect(j.approvedInvoiceTotal).to.eql(185000); pm.expect(j.remainingBudget).to.eql(315000); pm.expect(j.invoiceCount).to.eql(6); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Financial summary - project created in this run (approved 6,000 of 10,000)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://localhost:8081/api/v1/projects/{{projectId}}/financial-summary"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200]', () => pm.expect([200]).to.include(pm.response.code));",
+                  "const j = pm.response.json();",
+                  "pm.test('reflects approved invoice', () => { pm.expect(j.totalBudget).to.eql(10000); pm.expect(j.approvedInvoiceTotal).to.eql(6000); pm.expect(j.remainingBudget).to.eql(4000); pm.expect(j.invoiceCount).to.eql(2); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "7. Project Employees (Jersey)",
+      "item": [
+        {
+          "name": "Employees of sample project 101",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://localhost:8081/api/v1/projects/101/employees"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200]', () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test('3 employees', () => pm.expect(pm.response.json().length).to.eql(3));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Employees of 101, status=ACTIVE",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://localhost:8081/api/v1/projects/101/employees?status=ACTIVE"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200]', () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test('only ACTIVE', () => pm.response.json().forEach(e => pm.expect(e.employmentStatus).to.eql('ACTIVE')));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "8. Invalid request scenarios",
+      "item": [
+        {
+          "name": "Jersey: non-numeric project id -> 400",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{jerseyBaseUrl}}/projects/abc/financial-summary"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [400]', () => pm.expect([400]).to.include(pm.response.code));",
+                  "pm.test('JSON error body', () => { const j = pm.response.json(); pm.expect(j.status).to.eql(400); pm.expect(j.message).to.be.a('string'); pm.expect(JSON.stringify(j)).to.not.match(/ORA-|at com\\.|jdbc:/); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Jersey: negative project id -> 400",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{jerseyBaseUrl}}/projects/-1/employees"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [400]', () => pm.expect([400]).to.include(pm.response.code));",
+                  "pm.test('JSON error body', () => { const j = pm.response.json(); pm.expect(j.status).to.eql(400); pm.expect(j.message).to.be.a('string'); pm.expect(JSON.stringify(j)).to.not.match(/ORA-|at com\\.|jdbc:/); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Jersey: invalid status filter -> 400",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{jerseyBaseUrl}}/projects/101/employees?status=FIRED"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [400]', () => pm.expect([400]).to.include(pm.response.code));",
+                  "pm.test('JSON error body', () => { const j = pm.response.json(); pm.expect(j.status).to.eql(400); pm.expect(j.message).to.be.a('string'); pm.expect(JSON.stringify(j)).to.not.match(/ORA-|at com\\.|jdbc:/); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ADF: project without name -> 4xx",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Projects"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ProjectCode\": \"BAD-{{runId}}\",\n  \"Status\": \"PLANNED\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('rejected with a 4xx (ADF BC REST validation/constraint error)', () => pm.expect(pm.response.code).to.be.within(400,499));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ADF: employee with invalid email -> 4xx",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Employees"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"EmployeeNumber\": \"BAD-E-{{runId}}\",\n  \"FirstName\": \"A\",\n  \"LastName\": \"B\",\n  \"Email\": \"not-an-email\",\n  \"EmploymentStatus\": \"ACTIVE\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('rejected with a 4xx (ADF BC REST validation/constraint error)', () => pm.expect(pm.response.code).to.be.within(400,499));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ADF: malformed JSON -> 4xx",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Projects"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ not json"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('rejected with a 4xx (ADF BC REST validation/constraint error)', () => pm.expect(pm.response.code).to.be.within(400,499));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "9. Not-found scenarios",
+      "item": [
+        {
+          "name": "Jersey: financial summary of unknown project -> 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{jerseyBaseUrl}}/projects/999999/financial-summary"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [404]', () => pm.expect([404]).to.include(pm.response.code));",
+                  "pm.test('JSON error body', () => { const j = pm.response.json(); pm.expect(j.status).to.eql(404); pm.expect(j.message).to.be.a('string'); pm.expect(JSON.stringify(j)).to.not.match(/ORA-|at com\\.|jdbc:/); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Jersey: employees of unknown project -> 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{jerseyBaseUrl}}/projects/999999/employees"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [404]', () => pm.expect([404]).to.include(pm.response.code));",
+                  "pm.test('JSON error body', () => { const j = pm.response.json(); pm.expect(j.status).to.eql(404); pm.expect(j.message).to.be.a('string'); pm.expect(JSON.stringify(j)).to.not.match(/ORA-|at com\\.|jdbc:/); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Jersey: unknown route -> 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{jerseyBaseUrl}}/projects/101/nothing-here"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [404]', () => pm.expect([404]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ADF: get unknown project -> 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Projects/999999"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [404]', () => pm.expect([404]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ADF: get unknown invoice -> 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Invoices/999999"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [404]', () => pm.expect([404]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "10. Business validation failures (ADF BC REST)",
+      "item": [
+        {
+          "name": "Project end date before start date",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Projects"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ProjectCode\": \"DT-{{runId}}\",\n  \"ProjectName\": \"Bad dates\",\n  \"StartDate\": \"2026-06-01\",\n  \"EndDate\": \"2026-01-01\",\n  \"Status\": \"PLANNED\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('rejected with a 4xx (ADF BC REST validation/constraint error)', () => pm.expect(pm.response.code).to.be.within(400,499));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Duplicate project code",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Projects"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ProjectCode\": \"PM-{{runId}}\",\n  \"ProjectName\": \"Duplicate\",\n  \"Status\": \"PLANNED\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('rejected with a 4xx (ADF BC REST validation/constraint error)', () => pm.expect(pm.response.code).to.be.within(400,499));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Employee assigned to missing project",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Employees"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"EmployeeNumber\": \"NP-{{runId}}\",\n  \"FirstName\": \"A\",\n  \"LastName\": \"B\",\n  \"Email\": \"a@b.co\",\n  \"ProjectId\": 999999,\n  \"EmploymentStatus\": \"ACTIVE\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('rejected with a 4xx (ADF BC REST validation/constraint error)', () => pm.expect(pm.response.code).to.be.within(400,499));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Duplicate vendor code",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Vendors"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"VendorCode\": \"V-{{runId}}\",\n  \"VendorName\": \"Dup\",\n  \"Email\": \"d@v.co\",\n  \"Status\": \"ACTIVE\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('rejected with a 4xx (ADF BC REST validation/constraint error)', () => pm.expect(pm.response.code).to.be.within(400,499));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Budget line with zero amount",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/BudgetLines"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ProjectId\": \"{{projectId}}\",\n  \"CostCode\": \"ZERO-{{runId}}\",\n  \"AllocatedAmount\": 0\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('rejected with a 4xx (ADF BC REST validation/constraint error)', () => pm.expect(pm.response.code).to.be.within(400,499));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Duplicate cost code in project",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/BudgetLines"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ProjectId\": \"{{projectId}}\",\n  \"CostCode\": \"CC-{{runId}}\",\n  \"AllocatedAmount\": 5\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('rejected with a 4xx (ADF BC REST validation/constraint error)', () => pm.expect(pm.response.code).to.be.within(400,499));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invoice with negative amount",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Invoices"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ProjectId\": \"{{projectId}}\",\n  \"VendorId\": \"{{vendorId}}\",\n  \"BudgetLineId\": \"{{budgetLineId}}\",\n  \"InvoiceNumber\": \"NEG-{{runId}}\",\n  \"InvoiceDate\": \"2026-05-10\",\n  \"DueDate\": \"2026-06-10\",\n  \"Amount\": -5.0,\n  \"Status\": \"DRAFT\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('rejected with a 4xx (ADF BC REST validation/constraint error)', () => pm.expect(pm.response.code).to.be.within(400,499));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invoice due date before invoice date",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Invoices"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ProjectId\": \"{{projectId}}\",\n  \"VendorId\": \"{{vendorId}}\",\n  \"BudgetLineId\": \"{{budgetLineId}}\",\n  \"InvoiceNumber\": \"DUE-{{runId}}\",\n  \"InvoiceDate\": \"2026-05-10\",\n  \"DueDate\": \"2026-01-01\",\n  \"Amount\": 10.0,\n  \"Status\": \"DRAFT\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('rejected with a 4xx (ADF BC REST validation/constraint error)', () => pm.expect(pm.response.code).to.be.within(400,499));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Duplicate invoice number for same vendor",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Invoices"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ProjectId\": \"{{projectId}}\",\n  \"VendorId\": \"{{vendorId}}\",\n  \"BudgetLineId\": \"{{budgetLineId}}\",\n  \"InvoiceNumber\": \"INV-A-{{runId}}\",\n  \"InvoiceDate\": \"2026-05-10\",\n  \"DueDate\": \"2026-06-10\",\n  \"Amount\": 10.0,\n  \"Status\": \"DRAFT\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('rejected with a 4xx (ADF BC REST validation/constraint error)', () => pm.expect(pm.response.code).to.be.within(400,499));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invoice referencing missing vendor",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Invoices"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ProjectId\": \"{{projectId}}\",\n  \"VendorId\": 999999,\n  \"BudgetLineId\": \"{{budgetLineId}}\",\n  \"InvoiceNumber\": \"MV-{{runId}}\",\n  \"InvoiceDate\": \"2026-05-10\",\n  \"DueDate\": \"2026-06-10\",\n  \"Amount\": 10.0,\n  \"Status\": \"DRAFT\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('rejected with a 4xx (ADF BC REST validation/constraint error)', () => pm.expect(pm.response.code).to.be.within(400,499));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Approve invoice exceeding remaining allocation (6,000 > 4,000)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Invoices/{{overBudgetInvoiceId}}"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Status\": \"APPROVED\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('rejected with a 4xx (ADF BC REST validation/constraint error)', () => pm.expect(pm.response.code).to.be.within(400,499));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Illegal status transition (APPROVED -> DRAFT)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Invoices/{{invoiceId}}"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Status\": \"DRAFT\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('rejected with a 4xx (ADF BC REST validation/constraint error)', () => pm.expect(pm.response.code).to.be.within(400,499));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete project that has budget lines/invoices (blocked)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Projects/{{projectId}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('rejected with a 4xx (ADF BC REST validation/constraint error)', () => pm.expect(pm.response.code).to.be.within(400,499));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "11. Cleanup (deletes, in dependency order)",
+      "item": [
+        {
+          "name": "Delete rejected-candidate invoice",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Invoices/{{overBudgetInvoiceId}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200,204]', () => pm.expect([200,204]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete approved invoice",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Invoices/{{invoiceId}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200,204]', () => pm.expect([200,204]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete budget line",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/BudgetLines/{{budgetLineId}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200,204]', () => pm.expect([200,204]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete employee",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Employees/{{employeeId}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200,204]', () => pm.expect([200,204]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete vendor",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Vendors/{{vendorId}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200,204]', () => pm.expect([200,204]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete project",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Projects/{{projectId}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [200,204]', () => pm.expect([200,204]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Deleted project is gone -> 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{adfBaseUrl}}/Projects/{{projectId}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is one of [404]', () => pm.expect([404]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "runId",
+      "value": ""
+    }
+  ]
+}
