@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNVERIFIED. Needed on WebLogic so the bundled Jersey/JAX-RS libraries in WEB-INF/lib win over the server's own. -->
+<weblogic-web-app xmlns="http://xmlns.oracle.com/weblogic/weblogic-web-app">
+  <context-root>construction-jersey</context-root>
+  <container-descriptor>
+    <prefer-application-packages>
+      <package-name>org.glassfish.jersey.*</package-name>
+      <package-name>org.glassfish.hk2.*</package-name>
+      <package-name>javax.ws.rs.*</package-name>
+      <package-name>com.fasterxml.jackson.*</package-name>
+      <package-name>javax.inject.*</package-name>
+    </prefer-application-packages>
+  </container-descriptor>
+</weblogic-web-app>

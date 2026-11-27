@@ -1,0 +1,36 @@
+name: CI
+on:
+  push: { branches: [ main ] }
+  pull_request:
+
+jobs:
+  java-unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17', cache: maven }
+      # Builds both modules (Java 8 bytecode), runs JUnit 5 tests, packages the WAR.
+      - run: mvn -B -ntp verify
+
+  oracle-database-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start Oracle Database Free
+        run: |
+          docker run -d --name oracle -p 1521:1521 \
+            -e ORACLE_PASSWORD=ci_sys_pw -e APP_USER=constr -e APP_USER_PASSWORD=constr_pw \
+            -v "$GITHUB_WORKSPACE:/work" gvenzl/oracle-free:23-slim-faststart
+          for i in $(seq 1 60); do
+            s=$(docker inspect --format='{{.State.Health.Status}}' oracle)
+            echo "health: $s"; [ "$s" = healthy ] && break; sleep 10
+          done
+          [ "$s" = healthy ]
+      - name: Install schema
+        run: docker exec -w /work/database oracle sqlplus -s constr/constr_pw@//localhost/FREEPDB1 @run_all.sql
+      - name: Run database tests
+        run: |
+          docker exec oracle sqlplus -s constr/constr_pw@//localhost/FREEPDB1 @/work/tests/database/db_tests.sql | tee db_test_output.txt
+          ! grep -q '^FAIL' db_test_output.txt
+          grep -q 'Failed: 0' db_test_output.txt
