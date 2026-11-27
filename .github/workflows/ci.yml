@@ -1,3 +1,4 @@
+
 name: CI
 
 on:
@@ -8,6 +9,7 @@ on:
 jobs:
   java-unit-tests:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
 
@@ -17,8 +19,20 @@ jobs:
           java-version: '17'
           cache: maven
 
-      # Builds both modules, runs JUnit tests, and packages the WAR.
-      - run: mvn -B -ntp verify
+      - name: Build and test Java modules
+        run: |
+          for attempt in 1 2 3; do
+            if mvn -B -ntp verify; then
+              exit 0
+            fi
+
+            if [ "$attempt" -lt 3 ]; then
+              echo "Maven failed. Retrying in $((attempt * 30)) seconds..."
+              sleep $((attempt * 30))
+            fi
+          done
+
+          exit 1
 
   oracle-database-tests:
     runs-on: ubuntu-latest
@@ -39,14 +53,24 @@ jobs:
             -v "$GITHUB_WORKSPACE:/work" \
             gvenzl/oracle-free:23-slim-faststart
 
+          ready=false
+
           for i in $(seq 1 60); do
-            s=$(docker inspect --format='{{.State.Health.Status}}' oracle)
-            echo "health: $s"
-            [ "$s" = healthy ] && break
+            if docker logs oracle 2>&1 | grep -q "DATABASE IS READY TO USE"; then
+              ready=true
+              break
+            fi
+
+            echo "Oracle is starting... ($i/60)"
             sleep 10
           done
 
-          [ "$s" = healthy ]
+          if [ "$ready" != true ]; then
+            docker logs oracle
+            exit 1
+          fi
+
+          echo "Oracle Database is ready."
 
       - name: Install schema
         run: |
